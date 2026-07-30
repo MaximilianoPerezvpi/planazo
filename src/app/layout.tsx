@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { PwaRegister } from "@/components/pwa-register";
 import { siteConfig } from "@/lib/constants";
 import "./globals.css";
 
@@ -39,6 +40,15 @@ export const metadata: Metadata = {
     index: true,
     follow: true,
   },
+  applicationName: siteConfig.name,
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Movie Matcher",
+  },
+  icons: {
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -62,6 +72,7 @@ export default function RootLayout({
         >
           {children}
           <Toaster richColors position="top-center" />
+          <PwaRegister />
         </ThemeProvider>
       </body>
     </html>
