@@ -1,0 +1,377 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
+import { ensureSession } from "@/lib/movie-matcher/session";
+import type {
+  Room,
+  RoomMember,
+  Match,
+  RoomStatus,
+} from "@/types/database.types";
+import type { Deck, MovieSummary } from "@/lib/movie-matcher/types";
+
+export type RoomPhase = "loading" | "not_found" | "error" | "ready";
+
+export type UseRoom = ReturnType<typeof useRoom>;
+
+async function fetchDeckPage(
+  room: Pick<Room, "genre_id" | "region" | "min_rating">,
+  page: number,
+): Promise<Deck> {
+  const params = new URLSearchParams({
+    page: String(page),
+    region: room.region,
+    minRating: String(room.min_rating ?? 0),
+  });
+  if (room.genre_id) params.set("genre", String(room.genre_id));
+  const res = await fetch(`/api/movies?${params}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error ?? `movies_${res.status}`);
+  }
+  return res.json();
+}
+
+/**
+ * Estado en vivo de una sala de Movie Matcher: identidad anónima, miembros,
+ * mazo de películas, swipes y matches — todo sincronizado por Supabase Realtime.
+ */
+export function useRoom(code: string) {
+  const supabase = useMemo(() => createClient(), []);
+
+  const [phase, setPhase] = useState<RoomPhase>("loading");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  const [room, setRoom] = useState<Room | null>(null);
+  const [members, setMembers] = useState<RoomMember[]>([]);
+  const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
+  const [matches, setMatches] = useState<Match[]>([]);
+
+  const [deck, setDeck] = useState<MovieSummary[]>([]);
+  const [swipedIds, setSwipedIds] = useState<Set<number>>(new Set());
+  /** movie_id -> nº de likes de la sala (para hints "🔥 a alguien le gustó"). */
+  const [likeCounts, setLikeCounts] = useState<Map<number, number>>(new Map());
+  const [deckLoading, setDeckLoading] = useState(false);
+
+  const deckPageRef = useRef(0);
+  const totalPagesRef = useRef(1);
+  const loadingPageRef = useRef(false);
+
+  const isHost = Boolean(room && userId && room.host_id === userId);
+  const me = useMemo(
+    () => members.find((m) => m.user_id === userId) ?? null,
+    [members, userId],
+  );
+
+  // ─── Carga inicial ─────────────────────────────────────────────────────────
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const user = await ensureSession(supabase);
+        if (cancelled) return;
+        setUserId(user.id);
+
+        const { data: roomRow, error } = await supabase
+          .from("rooms")
+          .select("*")
+          .eq("code", code)
+          .maybeSingle();
+
+        if (cancelled) return;
+        if (error) throw error;
+        if (!roomRow) {
+          setPhase("not_found");
+          return;
+        }
+        setRoom(roomRow);
+
+        const [{ data: memberRows }, { data: matchRows }, { data: swipeRows }] =
+          await Promise.all([
+            supabase.from("room_members").select("*").eq("room_id", roomRow.id),
+            supabase
+              .from("matches")
+              .select("*")
+              .eq("room_id", roomRow.id)
+              .order("created_at", { ascending: false }),
+            supabase.from("swipes").select("*").eq("room_id", roomRow.id),
+          ]);
+
+        if (cancelled) return;
+        setMembers(memberRows ?? []);
+        setMatches(matchRows ?? []);
+
+        const mine = new Set<number>();
+        const counts = new Map<number, number>();
+        for (const s of swipeRows ?? []) {
+          if (s.user_id === user.id) mine.add(s.movie_id);
+          if (s.liked) counts.set(s.movie_id, (counts.get(s.movie_id) ?? 0) + 1);
+        }
+        setSwipedIds(mine);
+        setLikeCounts(counts);
+
+        setPhase("ready");
+      } catch (e) {
+        if (cancelled) return;
+        setErrorMsg(e instanceof Error ? e.message : "Error desconocido");
+        setPhase("error");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, code]);
+
+  // ─── Realtime: cambios en la BD + presencia ─────────────────────────────────
+  useEffect(() => {
+    if (!room || !userId) return;
+
+    const channel: RealtimeChannel = supabase.channel(`room:${room.id}`, {
+      config: { presence: { key: userId } },
+    });
+
+    channel
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "room_members",
+          filter: `room_id=eq.${room.id}`,
+        },
+        (payload) => {
+          setMembers((prev) => {
+            if (payload.eventType === "DELETE") {
+              return prev.filter((m) => m.id !== (payload.old as RoomMember).id);
+            }
+            const row = payload.new as RoomMember;
+            const idx = prev.findIndex((m) => m.id === row.id);
+            if (idx === -1) return [...prev, row];
+            const next = [...prev];
+            next[idx] = row;
+            return next;
+          });
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "matches",
+          filter: `room_id=eq.${room.id}`,
+        },
+        (payload) => {
+          const row = payload.new as Match;
+          setMatches((prev) =>
+            prev.some((m) => m.id === row.id) ? prev : [row, ...prev],
+          );
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "swipes",
+          filter: `room_id=eq.${room.id}`,
+        },
+        (payload) => {
+          const row = payload.new as {
+            movie_id: number;
+            liked: boolean;
+          };
+          if (row.liked) {
+            setLikeCounts((prev) => {
+              const next = new Map(prev);
+              next.set(row.movie_id, (next.get(row.movie_id) ?? 0) + 1);
+              return next;
+            });
+          }
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "rooms",
+          filter: `id=eq.${room.id}`,
+        },
+        (payload) => setRoom(payload.new as Room),
+      )
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState();
+        setOnlineIds(new Set(Object.keys(state)));
+      })
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({ online_at: new Date().toISOString() });
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [supabase, room?.id, userId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ─── Carga del mazo (páginas bajo demanda) ─────────────────────────────────
+  const loadNextPage = useCallback(async () => {
+    if (!room || loadingPageRef.current) return;
+    if (deckPageRef.current >= totalPagesRef.current) return;
+    loadingPageRef.current = true;
+    setDeckLoading(true);
+    try {
+      const nextPage = deckPageRef.current + 1;
+      const data = await fetchDeckPage(room, nextPage);
+      deckPageRef.current = data.page;
+      totalPagesRef.current = data.totalPages;
+      setDeck((prev) => {
+        const seen = new Set(prev.map((m) => m.id));
+        return [...prev, ...data.movies.filter((m) => !seen.has(m.id))];
+      });
+    } catch (e) {
+      setErrorMsg(e instanceof Error ? e.message : "Error cargando películas");
+    } finally {
+      loadingPageRef.current = false;
+      setDeckLoading(false);
+    }
+  }, [room]);
+
+  // Cargá el mazo cuando la sala pasa a "swiping".
+  useEffect(() => {
+    if (room?.status === "swiping" && deck.length === 0) {
+      void loadNextPage();
+    }
+  }, [room?.status, deck.length, loadNextPage]);
+
+  // Películas que ME faltan por decidir.
+  const pending = useMemo(
+    () => deck.filter((m) => !swipedIds.has(m.id)),
+    [deck, swipedIds],
+  );
+
+  // Precargá más cuando queden pocas.
+  useEffect(() => {
+    if (room?.status === "swiping" && pending.length <= 4 && !deckLoading) {
+      void loadNextPage();
+    }
+  }, [room?.status, pending.length, deckLoading, loadNextPage]);
+
+  // ─── Acciones ──────────────────────────────────────────────────────────────
+  const swipe = useCallback(
+    async (movieId: number, liked: boolean) => {
+      if (!room || !userId) return;
+      // Optimista: sacá la carta ya.
+      setSwipedIds((prev) => new Set(prev).add(movieId));
+      const { error } = await supabase.from("swipes").upsert(
+        {
+          room_id: room.id,
+          user_id: userId,
+          movie_id: movieId,
+          liked,
+        },
+        { onConflict: "room_id,user_id,movie_id" },
+      );
+      if (error) {
+        // Revertí si falló.
+        setSwipedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(movieId);
+          return next;
+        });
+        setErrorMsg("No se pudo registrar el swipe.");
+      }
+    },
+    [supabase, room, userId],
+  );
+
+  const join = useCallback(
+    async (nickname: string, emoji: string) => {
+      if (!room || !userId) return;
+      const { data, error } = await supabase
+        .from("room_members")
+        .upsert(
+          {
+            room_id: room.id,
+            user_id: userId,
+            nickname: nickname.slice(0, 24),
+            emoji,
+            is_host: room.host_id === userId,
+          },
+          { onConflict: "room_id,user_id" },
+        )
+        .select()
+        .single();
+      if (error) {
+        setErrorMsg("No se pudo unir a la sala.");
+        return;
+      }
+      if (data) {
+        setMembers((prev) =>
+          prev.some((m) => m.id === data.id)
+            ? prev.map((m) => (m.id === data.id ? data : m))
+            : [...prev, data],
+        );
+      }
+    },
+    [supabase, room, userId],
+  );
+
+  const startSwiping = useCallback(async () => {
+    if (!room || !isHost) return;
+    await supabase
+      .from("rooms")
+      .update({ status: "swiping" as RoomStatus })
+      .eq("id", room.id);
+  }, [supabase, room, isHost]);
+
+  const backToLobby = useCallback(async () => {
+    if (!room || !isHost) return;
+    await supabase
+      .from("rooms")
+      .update({ status: "lobby" as RoomStatus })
+      .eq("id", room.id);
+  }, [supabase, room, isHost]);
+
+  const leaveRoom = useCallback(async () => {
+    if (!room || !userId) return;
+    await supabase
+      .from("room_members")
+      .delete()
+      .eq("room_id", room.id)
+      .eq("user_id", userId);
+  }, [supabase, room, userId]);
+
+  const totalToSwipe = deck.length;
+  const swipedCount = deck.filter((m) => swipedIds.has(m.id)).length;
+
+  return {
+    phase,
+    errorMsg,
+    userId,
+    room,
+    members,
+    onlineIds,
+    matches,
+    isHost,
+    me,
+    // deck
+    pending,
+    deckLoading,
+    likeCounts,
+    swipedCount,
+    totalToSwipe,
+    // actions
+    join,
+    swipe,
+    startSwiping,
+    backToLobby,
+    leaveRoom,
+  };
+}
