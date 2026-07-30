@@ -19,6 +19,7 @@ import {
   EMOJI_KEY,
 } from "@/lib/movie-matcher/constants";
 import type { Genre } from "@/lib/movie-matcher/types";
+import { InstallButton } from "./install-button";
 
 type Tab = "create" | "join";
 
@@ -290,6 +291,11 @@ export function Home() {
           </form>
         )}
       </motion.div>
+
+      {/* Instalar como app (se oculta si ya está instalada) */}
+      <div className="mt-4 w-full">
+        <InstallButton />
+      </div>
 
       <p className="mt-6 text-center text-xs text-white/30">
         Datos de películas por{" "}

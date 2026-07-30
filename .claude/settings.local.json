@@ -3,7 +3,8 @@
     "allow": [
       "Bash(git add *)",
       "Bash(git commit -q -m 'feat: PWA instalable \\(manifest, iconos, service worker\\) *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(git commit -q -m 'feat: boton visible '\\\\''Instalar la app'\\\\'' con instrucciones iOS/Android *)"
     ]
   }
 }
