@@ -3,10 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Popcorn, Plus, LogIn, Loader2 } from "lucide-react";
+import { Popcorn, Plus, LogIn, Loader2, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import { ensureSession } from "@/lib/movie-matcher/session";
 import {
@@ -86,7 +84,7 @@ export function Home() {
           roomId = data.id;
           break;
         }
-        if (error?.code === "23505") continue; // código repetido, reintentá
+        if (error?.code === "23505") continue;
         throw error ?? new Error("No se pudo crear la sala");
       }
 
@@ -102,9 +100,7 @@ export function Home() {
 
       router.push(`/room/${code}`);
     } catch (e) {
-      toast.error(
-        e instanceof Error ? e.message : "No se pudo crear la sala",
-      );
+      toast.error(e instanceof Error ? e.message : "No se pudo crear la sala");
       setBusy(false);
     }
   };
@@ -122,74 +118,81 @@ export function Home() {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-4 py-12">
+    <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-5 py-10">
       {/* Hero */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
+      <motion.header
+        initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         className="mb-8 text-center"
       >
         <div
-          className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15"
-          style={{ animation: "mm-float 3s ease-in-out infinite" }}
+          className="mx-auto mb-5 flex size-16 items-center justify-center rounded-[20px] border border-white/10 bg-gradient-to-b from-white/10 to-white/[0.02]"
+          style={{
+            boxShadow:
+              "0 0 0 1px rgba(245,184,64,.12), 0 16px 40px -16px rgba(245,184,64,.4)",
+            animation: "mm-float 3.5s ease-in-out infinite",
+          }}
         >
           <Popcorn className="size-9 text-white" />
         </div>
-        <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl">
-          Movie <span className="mm-gradient-text">Matcher</span>
-        </h1>
-        <p className="mx-auto mt-3 max-w-sm text-balance text-white/60">
-          Deslizá películas con tus amigos y descubran juntos qué mirar. Cuando
-          todos coinciden… ¡es MATCH! 🍿
+        <p className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.22em] text-gold">
+          Elijan juntos · sin peleas
         </p>
-      </motion.div>
+        <h1 className="text-4xl font-black leading-[1.05] tracking-tight text-white sm:text-5xl">
+          Movie <span className="text-gold-grad">Matcher</span>
+        </h1>
+        <p className="mx-auto mt-3 max-w-[19rem] text-balance text-[0.95rem] leading-relaxed text-white/55">
+          Deslizá pelis con tus amigos. Cuando todos coinciden… ¡es match! 🍿
+        </p>
+      </motion.header>
 
-      {/* Card */}
+      {/* Panel */}
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
+        initial={{ opacity: 0, y: 22 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="w-full rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-xl"
+        transition={{ delay: 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="rounded-[28px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-xl"
       >
         {/* Tabs */}
-        <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-black/30 p-1">
-          <TabButton active={tab === "create"} onClick={() => setTab("create")}>
-            <Plus className="size-4" /> Crear sala
-          </TabButton>
-          <TabButton active={tab === "join"} onClick={() => setTab("join")}>
-            <LogIn className="size-4" /> Unirse
-          </TabButton>
-        </div>
+        <Segmented
+          value={tab}
+          onChange={(v) => setTab(v as Tab)}
+          options={[
+            { value: "create", label: "Crear sala", icon: <Plus className="size-4" /> },
+            { value: "join", label: "Unirse", icon: <LogIn className="size-4" /> },
+          ]}
+        />
 
-        {/* Apodo + emoji (común a ambos) */}
-        <div className="mb-5 space-y-3">
-          <label className="text-sm font-medium text-white/80">Tu apodo</label>
-          <div className="flex gap-2">
+        {/* Identidad */}
+        <div className="mt-5 space-y-3">
+          <Label>Tu apodo</Label>
+          <div className="flex gap-2.5">
             <button
               type="button"
               onClick={() => setEmoji(randomEmoji())}
-              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-white/10 text-lg ring-1 ring-white/15 transition-transform hover:scale-105"
+              className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white/8 text-xl ring-1 ring-white/12 transition-transform active:scale-90"
               title="Cambiar emoji"
             >
               {emoji}
             </button>
-            <Input
+            <input
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="Maxi"
               maxLength={24}
-              className="border-white/15 bg-white/5 text-white placeholder:text-white/30"
+              className="h-11 w-full rounded-2xl border border-white/12 bg-white/5 px-4 text-white outline-none transition-colors placeholder:text-white/30 focus:border-gold/50 focus:ring-2 focus:ring-gold/25"
             />
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {MEMBER_EMOJIS.slice(0, 8).map((e) => (
+          <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+            {MEMBER_EMOJIS.map((e) => (
               <button
                 key={e}
                 type="button"
                 onClick={() => setEmoji(e)}
-                className={`flex size-7 items-center justify-center rounded-full text-sm transition-all ${
+                className={`flex size-9 shrink-0 items-center justify-center rounded-full text-lg transition-all ${
                   emoji === e
-                    ? "bg-primary/30 ring-2 ring-primary"
+                    ? "bg-gold/20 ring-2 ring-gold"
                     : "bg-white/5 hover:bg-white/10"
                 }`}
               >
@@ -200,157 +203,194 @@ export function Home() {
         </div>
 
         {tab === "create" ? (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-white/80">
-                Género (opcional)
-              </label>
-              <Select
-                value={String(genreId)}
-                onChange={(v) => setGenreId(v === "" ? "" : Number(v))}
-              >
-                <option value="">Todos · Populares</option>
-                {genres.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </Select>
+          <div className="mt-6 space-y-5">
+            <div className="space-y-2.5">
+              <Label>Género</Label>
+              <ChipRow
+                value={genreId === "" ? "all" : String(genreId)}
+                onChange={(v) => setGenreId(v === "all" ? "" : Number(v))}
+                options={[
+                  { value: "all", label: "Todos" },
+                  ...genres.map((g) => ({ value: String(g.id), label: g.name })),
+                ]}
+              />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-white/80">
-                  Región
-                </label>
-                <Select value={region} onChange={setRegion}>
-                  {REGIONS.map((r) => (
-                    <option key={r.code} value={r.code}>
-                      {r.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-white/80">
-                  Puntuación mín.
-                </label>
-                <Select
-                  value={String(minRating)}
-                  onChange={(v) => setMinRating(Number(v))}
-                >
-                  <option value="0">Cualquiera</option>
-                  <option value="6">6+</option>
-                  <option value="7">7+</option>
-                  <option value="8">8+</option>
-                </Select>
-              </div>
+            <div className="space-y-2.5">
+              <Label>Región de streaming</Label>
+              <ChipRow
+                value={region}
+                onChange={setRegion}
+                options={REGIONS.map((r) => ({ value: r.code, label: r.label }))}
+              />
             </div>
 
-            <Button
-              onClick={createRoom}
-              disabled={busy}
-              size="lg"
-              className="w-full text-base"
-            >
-              {busy ? (
-                <Loader2 className="mr-2 size-5 animate-spin" />
-              ) : (
-                <Popcorn className="mr-2 size-5" />
-              )}
-              Crear sala
-            </Button>
+            <div className="space-y-2.5">
+              <Label>Puntuación mínima</Label>
+              <Segmented
+                value={String(minRating)}
+                onChange={(v) => setMinRating(Number(v))}
+                options={[
+                  { value: "0", label: "Todas" },
+                  { value: "6", label: "6+" },
+                  { value: "7", label: "7+" },
+                  { value: "8", label: "8+" },
+                ]}
+              />
+            </div>
+
+            <BigButton onClick={createRoom} busy={busy}>
+              <Popcorn className="size-5" /> Crear sala
+            </BigButton>
           </div>
         ) : (
-          <form onSubmit={joinRoom} className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-white/80">
-                Código de sala
-              </label>
-              <Input
+          <form onSubmit={joinRoom} className="mt-6 space-y-5">
+            <div className="space-y-2.5">
+              <Label>Código de sala</Label>
+              <input
                 value={joinCode}
                 onChange={(e) => setJoinCode(normalizeCode(e.target.value))}
                 placeholder="K7QMX"
                 maxLength={8}
-                className="border-white/15 bg-white/5 text-center font-mono text-2xl font-bold uppercase tracking-[0.4em] text-white placeholder:text-white/20"
+                inputMode="text"
+                autoCapitalize="characters"
+                className="h-16 w-full rounded-2xl border border-white/12 bg-white/5 text-center font-mono text-3xl font-bold uppercase tracking-[0.35em] text-white outline-none transition-colors placeholder:text-white/20 focus:border-gold/50 focus:ring-2 focus:ring-gold/25"
               />
             </div>
-            <Button
-              type="submit"
-              disabled={busy}
-              size="lg"
-              className="w-full text-base"
-            >
-              {busy ? (
-                <Loader2 className="mr-2 size-5 animate-spin" />
-              ) : (
-                <LogIn className="mr-2 size-5" />
-              )}
-              Unirme
-            </Button>
+            <BigButton type="submit" busy={busy}>
+              <ArrowRight className="size-5" /> Unirme
+            </BigButton>
           </form>
         )}
       </motion.div>
 
-      {/* Instalar como app (se oculta si ya está instalada) */}
-      <div className="mt-4 w-full">
+      {/* Instalar */}
+      <div className="mt-4">
         <InstallButton />
       </div>
 
-      <p className="mt-6 text-center text-xs text-white/30">
-        Datos de películas por{" "}
+      <p className="mt-6 text-center text-[0.7rem] text-white/30">
+        Datos por{" "}
         <a
           href="https://www.themoviedb.org"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline hover:text-white/50"
+          className="underline decoration-white/20 underline-offset-2 hover:text-white/50"
         >
           TMDB
-        </a>
-        . Sin registro: entrás con tu apodo.
+        </a>{" "}
+        · Sin registro: entrás con tu apodo
       </p>
     </div>
   );
 }
 
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
+/* ── Controles ──────────────────────────────────────────────────────────── */
+
+function Label({ children }: { children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold transition-colors ${
-        active ? "bg-white text-black" : "text-white/60 hover:text-white"
-      }`}
-    >
+    <label className="block text-[0.8rem] font-medium text-white/70">
       {children}
-    </button>
+    </label>
   );
 }
 
-function Select({
+function Segmented({
   value,
   onChange,
-  children,
+  options,
 }: {
   value: string;
   onChange: (v: string) => void;
-  children: React.ReactNode;
+  options: { value: string; label: string; icon?: React.ReactNode }[];
 }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full rounded-md border border-white/15 bg-white/5 px-3 text-sm text-white outline-none transition-colors focus:ring-2 focus:ring-primary [&>option]:bg-neutral-900"
+    <div
+      className="grid gap-1 rounded-full bg-black/30 p-1"
+      style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}
     >
-      {children}
-    </select>
+      {options.map((o) => {
+        const active = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className="relative flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold transition-colors"
+          >
+            {active && (
+              <motion.span
+                layoutId={`seg-${options.map((x) => x.value).join()}`}
+                transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                className="absolute inset-0 rounded-full bg-gradient-to-b from-gold-bright to-gold"
+              />
+            )}
+            <span
+              className={`relative z-10 flex items-center gap-1.5 ${
+                active ? "text-[#241a05]" : "text-white/60"
+              }`}
+            >
+              {o.icon}
+              {o.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ChipRow({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      {options.map((o) => {
+        const active = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
+              active
+                ? "border-gold bg-gold/15 text-gold"
+                : "border-white/12 bg-white/5 text-white/70 hover:bg-white/10"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function BigButton({
+  children,
+  onClick,
+  busy,
+  type = "button",
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  busy?: boolean;
+  type?: "button" | "submit";
+}) {
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={busy}
+      className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-gold-bright to-gold text-base font-bold text-[#241a05] shadow-[0_12px_30px_-12px_rgba(245,184,64,.6)] transition-all active:scale-[.98] disabled:opacity-60"
+    >
+      {busy ? <Loader2 className="size-5 animate-spin" /> : children}
+    </button>
   );
 }

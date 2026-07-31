@@ -48,7 +48,7 @@ export function JoinGate({
         className="w-full max-w-sm space-y-6 rounded-3xl border border-white/10 bg-white/5 p-8 backdrop-blur"
       >
         <div className="space-y-2 text-center">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/20 text-primary">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-gold/15 text-gold">
             <Popcorn className="size-7" />
           </div>
           <h1 className="text-2xl font-bold text-white">Entrar a la sala</h1>
@@ -82,7 +82,7 @@ export function JoinGate({
                 onClick={() => setEmoji(e)}
                 className={`flex size-9 items-center justify-center rounded-full text-lg transition-all ${
                   emoji === e
-                    ? "bg-primary/30 ring-2 ring-primary"
+                    ? "bg-gold/20 ring-2 ring-gold"
                     : "bg-white/5 hover:bg-white/10"
                 }`}
               >
@@ -95,7 +95,7 @@ export function JoinGate({
         <Button
           type="submit"
           disabled={!nickname.trim() || submitting}
-          className="w-full"
+          className="w-full bg-gradient-to-b from-gold-bright to-gold font-semibold text-[#241a05] hover:opacity-95"
           size="lg"
         >
           {submitting ? "Entrando…" : "Entrar 🍿"}

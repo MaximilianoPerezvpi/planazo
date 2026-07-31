@@ -20,13 +20,13 @@ export function RatingBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-2.5 py-1 text-sm font-semibold text-amber-300 ring-1 ring-amber-400/30",
+        "inline-flex items-center gap-1.5 rounded-full bg-gold/15 px-2.5 py-1 text-sm font-semibold text-gold-bright ring-1 ring-gold/30",
         className,
       )}
     >
-      <Star className="size-3.5 fill-amber-300 text-amber-300" />
+      <Star className="size-3.5 fill-gold text-gold" />
       <span className="tabular-nums">{value}</span>
-      <span className="text-[10px] font-bold uppercase tracking-wide text-amber-300/70">
+      <span className="text-[10px] font-bold uppercase tracking-wide text-gold-bright/70">
         {source}
       </span>
     </span>

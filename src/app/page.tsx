@@ -2,7 +2,7 @@ import { Home } from "@/components/matcher/home";
 
 export default function HomePage() {
   return (
-    <div className="dark mm-aurora min-h-screen text-white">
+    <div className="dark mm-app mm-grain min-h-[100dvh] text-white">
       <Home />
     </div>
   );

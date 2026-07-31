@@ -198,6 +198,14 @@
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.25);
   }
+
+  /* Texto con degradado oro monocromático (elegante, no arcoíris). */
+  .text-gold-grad {
+    background-image: linear-gradient(100deg, #ffcb61, #f5b840 55%, #c08a22);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
 @keyframes mm-pop {
