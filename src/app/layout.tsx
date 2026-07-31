@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { MotionProvider } from "@/components/providers/motion-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa-register";
@@ -71,10 +72,12 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
-          <Toaster richColors position="top-center" />
-          <PwaRegister />
-          <LaunchSplash />
+          <MotionProvider>
+            {children}
+            <Toaster richColors position="top-center" />
+            <PwaRegister />
+            <LaunchSplash />
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

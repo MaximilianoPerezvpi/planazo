@@ -18,6 +18,7 @@ import {
   NICKNAME_KEY,
   EMOJI_KEY,
 } from "@/lib/movie-matcher/constants";
+import { haptic } from "@/lib/movie-matcher/haptics";
 import { InstallButton } from "./install-button";
 
 type Tab = "create" | "join";
@@ -52,6 +53,7 @@ export function Home() {
       toast.error("Elegí un apodo primero");
       return;
     }
+    haptic(15);
     setBusy(true);
     try {
       const user = await ensureSession(supabase);
@@ -107,6 +109,7 @@ export function Home() {
       return;
     }
     if (nickname.trim()) persist(nickname.trim());
+    haptic(15);
     setBusy(true);
     router.push(`/room/${code}`);
   };
@@ -302,7 +305,10 @@ function Segmented({
           <button
             key={o.value}
             type="button"
-            onClick={() => onChange(o.value)}
+            onClick={() => {
+              haptic(8);
+              onChange(o.value);
+            }}
             className="relative flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold transition-colors"
           >
             {active && (
@@ -342,7 +348,10 @@ function MoodGrid({
           <button
             key={m.id}
             type="button"
-            onClick={() => onChange(m.id)}
+            onClick={() => {
+              haptic(8);
+              onChange(m.id);
+            }}
             className={`flex flex-col items-center gap-1 rounded-2xl border py-3 transition-all active:scale-95 ${
               active
                 ? "border-gold bg-gold/15"

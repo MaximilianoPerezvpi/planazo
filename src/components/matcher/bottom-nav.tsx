@@ -1,7 +1,9 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { Clapperboard, Heart, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { haptic } from "@/lib/movie-matcher/haptics";
 
 export type RoomTab = "deck" | "matches" | "sala";
 
@@ -16,8 +18,8 @@ const TABS: {
 ];
 
 /**
- * Barra de navegación inferior de la sala (estilo app nativa).
- * Flotante, con cristal, y respeta el área segura del móvil.
+ * Navegación inferior de la sala (estilo app nativa): cristal, flotante, con un
+ * indicador oro que se desliza entre pestañas y feedback háptico.
  */
 export function BottomNav({
   value,
@@ -42,27 +44,40 @@ export function BottomNav({
               key={id}
               role="tab"
               aria-selected={active}
-              onClick={() => onChange(id)}
-              className={cn(
-                "relative flex min-w-[76px] flex-col items-center gap-0.5 rounded-full px-5 py-2 text-xs font-semibold transition-colors",
-                active
-                  ? "bg-gradient-to-b from-gold-bright to-gold text-[#241a05]"
-                  : "text-white/55 hover:text-white/90",
-              )}
+              aria-label={label}
+              onClick={() => {
+                if (!active) haptic(10);
+                onChange(id);
+              }}
+              className="relative flex min-w-[76px] items-center justify-center px-5 py-2"
             >
-              <span className="relative">
-                <Icon
-                  className="size-[22px]"
-                  strokeWidth={active ? 2.4 : 2}
-                  fill={id === "matches" && active ? "currentColor" : "none"}
+              {active && (
+                <motion.span
+                  layoutId="nav-indicator"
+                  transition={{ type: "spring", stiffness: 480, damping: 38 }}
+                  className="absolute inset-0 rounded-full bg-gradient-to-b from-gold-bright to-gold"
                 />
-                {id === "matches" && matchesCount > 0 && !active && (
-                  <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-[#241a05]">
-                    {matchesCount}
-                  </span>
+              )}
+              <span
+                className={cn(
+                  "relative z-10 flex flex-col items-center gap-0.5 text-xs font-semibold transition-colors",
+                  active ? "text-[#241a05]" : "text-white/55",
                 )}
+              >
+                <span className="relative">
+                  <Icon
+                    className="size-[22px]"
+                    strokeWidth={active ? 2.4 : 2}
+                    fill={id === "matches" && active ? "currentColor" : "none"}
+                  />
+                  {id === "matches" && matchesCount > 0 && !active && (
+                    <span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-[#241a05]">
+                      {matchesCount}
+                    </span>
+                  )}
+                </span>
+                {label}
               </span>
-              {label}
             </button>
           );
         })}
