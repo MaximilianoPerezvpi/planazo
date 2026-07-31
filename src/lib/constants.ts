@@ -1,10 +1,10 @@
 /** Metadatos y constantes globales de la app. Cambialos para rebrandear. */
 export const siteConfig = {
-  name: "Movie Matcher",
+  name: "Planazo",
   description:
-    "Deslizá películas con tus amigos y descubran juntos qué mirar. Cuando todos coinciden, ¡es MATCH!",
+    "Pónganse de acuerdo en qué hacer. En grupo, deslizando, sin peleas.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
-  tagline: "¿Qué miramos hoy?",
+  tagline: "¿Qué hacemos hoy?",
 } as const;
 
 /** Rutas usadas en toda la app (evita strings mágicos). */
@@ -13,8 +13,6 @@ export const routes = {
   room: (code: string) => `/room/${code}`,
   login: "/login",
   register: "/register",
-  dashboard: "/dashboard",
-  projects: "/projects",
   profile: "/profile",
   settings: "/settings",
   signOut: "/auth/sign-out",

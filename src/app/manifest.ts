@@ -8,7 +8,7 @@ import { siteConfig } from "@/lib/constants";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: siteConfig.name,
-    short_name: "Movie Matcher",
+    short_name: siteConfig.name,
     description: siteConfig.description,
     id: "/",
     start_url: "/",

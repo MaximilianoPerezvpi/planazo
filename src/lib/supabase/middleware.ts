@@ -5,19 +5,14 @@ import { routes } from "@/lib/constants";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
-const PROTECTED_PREFIXES = [
-  routes.dashboard,
-  routes.projects,
-  routes.profile,
-  routes.settings,
-];
+const PROTECTED_PREFIXES = [routes.profile, routes.settings];
 
 const AUTH_ROUTES = [routes.login, routes.register];
 
 /**
  * Refresca la sesión en cada request y protege rutas.
  * - Si un usuario sin sesión entra a una ruta protegida -> lo manda a /login.
- * - Si un usuario logueado entra a /login o /register -> lo manda a /dashboard.
+ * - Si un usuario logueado entra a /login o /register -> lo manda a /profile.
  */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -61,7 +56,7 @@ export async function updateSession(request: NextRequest) {
 
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = routes.dashboard;
+    url.pathname = routes.profile;
     return NextResponse.redirect(url);
   }
 

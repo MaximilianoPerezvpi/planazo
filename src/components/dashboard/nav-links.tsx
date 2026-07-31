@@ -2,13 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  FolderKanban,
-  User,
-  Settings,
-  type LucideIcon,
-} from "lucide-react";
+import { User, Settings, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/constants";
 
@@ -19,8 +13,6 @@ export interface NavItem {
 }
 
 export const navItems: NavItem[] = [
-  { href: routes.dashboard, label: "Dashboard", icon: LayoutDashboard },
-  { href: routes.projects, label: "Proyectos", icon: FolderKanban },
   { href: routes.profile, label: "Perfil", icon: User },
   { href: routes.settings, label: "Configuración", icon: Settings },
 ];

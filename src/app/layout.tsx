@@ -17,12 +17,12 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   keywords: [
-    "Next.js",
-    "Supabase",
-    "SaaS starter",
-    "TypeScript",
-    "Tailwind CSS",
-    "shadcn/ui",
+    "planazo",
+    "planes en grupo",
+    "decidir en grupo",
+    "salir con amigos",
+    "match",
+    "swipe",
   ],
   authors: [{ name: siteConfig.name }],
   openGraph: {
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Movie Matcher",
+    title: siteConfig.name,
   },
   icons: {
     apple: "/apple-touch-icon.png",

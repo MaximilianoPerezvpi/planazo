@@ -27,7 +27,7 @@ import {
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirectTo") ?? routes.dashboard;
+  const redirectTo = searchParams.get("redirectTo") ?? routes.profile;
   const [isPending, startTransition] = React.useTransition();
 
   const {
