@@ -15,7 +15,7 @@ export type Json =
   | Json[];
 
 export type ProjectStatus = "active" | "archived";
-export type RoomStatus = "lobby" | "swiping" | "finished";
+export type RoomStatus = "lobby" | "deck_building" | "swiping" | "finished";
 export type MatchKind = "unanimous" | "quorum";
 
 export interface Database {
@@ -200,6 +200,33 @@ export interface Database {
           item_id?: string;
           likes?: number;
           kind?: MatchKind;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      room_items: {
+        Row: {
+          id: string;
+          room_id: string;
+          item_id: string;
+          position: number;
+          payload: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          room_id: string;
+          item_id: string;
+          position: number;
+          payload: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          room_id?: string;
+          item_id?: string;
+          position?: number;
+          payload?: Json;
           created_at?: string;
         };
         Relationships: [];

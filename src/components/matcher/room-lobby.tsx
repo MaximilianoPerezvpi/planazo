@@ -205,6 +205,11 @@ export function RoomLobby({
             Esperando a que {host?.nickname ?? "el anfitrión"} arranque…
           </div>
         )
+      ) : status === "deck_building" ? (
+        <div className="flex items-center gap-2 text-white/60">
+          <Loader2 className="size-4 animate-spin" />
+          Preparando el mazo…
+        </div>
       ) : (
         <p className="text-sm text-mint">● La partida está en curso</p>
       )}
