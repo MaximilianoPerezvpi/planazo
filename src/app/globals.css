@@ -148,6 +148,56 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
+  /* ── App-shell nativo (Fase 4) ──────────────────────────────────────────── */
+
+  /* Fondo cinematográfico de la app: sala fría + una nota cálida contenida. */
+  .mm-app {
+    background-color: #0a0a0e;
+    background-image:
+      radial-gradient(60% 40% at 82% -5%, rgba(245, 184, 64, 0.10), transparent 60%),
+      radial-gradient(50% 40% at 0% 6%, rgba(120, 110, 255, 0.06), transparent 55%);
+    color: rgba(255, 255, 255, 0.95);
+  }
+
+  /* Grano de cine sutil (encima del fondo, sin capturar clicks). */
+  .mm-grain::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.035;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Cristal para capas que flotan sobre el contenido (nav, sheets). */
+  .mm-glass {
+    background: rgba(20, 20, 26, 0.6);
+    backdrop-filter: blur(22px) saturate(1.4);
+    -webkit-backdrop-filter: blur(22px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  /* Respeta el notch / barra de gestos en móviles. */
+  .pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  .pt-safe {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+  .bottom-safe {
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  /* Barrita de agarre de los bottom sheets. */
+  .mm-grabber {
+    width: 40px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.25);
+  }
 }
 
 @keyframes mm-pop {

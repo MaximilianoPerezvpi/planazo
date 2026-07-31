@@ -4,7 +4,10 @@
       "Bash(git add *)",
       "Bash(git commit -q -m 'feat: PWA instalable \\(manifest, iconos, service worker\\) *)",
       "Bash(git push *)",
-      "Bash(git commit -q -m 'feat: boton visible '\\\\''Instalar la app'\\\\'' con instrucciones iOS/Android *)"
+      "Bash(git commit -q -m 'feat: boton visible '\\\\''Instalar la app'\\\\'' con instrucciones iOS/Android *)",
+      "Skill(artifact-design)",
+      "Skill(artifact-design:*)",
+      "Bash(git commit -q -m 'Fase 4: navegacion nativa \\(app-shell, bottom-nav, sheets, transiciones\\) *)"
     ]
   }
 }

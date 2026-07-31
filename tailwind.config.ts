@@ -26,6 +26,16 @@ const config: Config = {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        // ── Movie Matcher · Design System (Fase 3) ──────────────────────
+        ink: { DEFAULT: "#0A0A0E", 2: "#0D0D12" },
+        surface: { 1: "#16161C", 2: "#1F1F28" },
+        gold: {
+          DEFAULT: "#F5B840",
+          bright: "#FFCB61",
+          deep: "#C08A22",
+        },
+        mint: "#3DDC97",
+        pass: "#8A8A96",
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, Share, SquarePlus, MoreVertical } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Sheet } from "./ui/sheet";
 
 /** Evento no estándar de Chrome para instalar la PWA. */
 interface BeforeInstallPromptEvent extends Event {
@@ -91,11 +87,15 @@ export function InstallButton() {
         Instalar la app en tu celular
       </button>
 
-      <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
-        <DialogContent className="border-white/10 bg-[#0c0c14] text-white sm:max-w-sm">
-          <DialogTitle className="text-white">
+      <Sheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        title="Agregar Movie Matcher al inicio"
+      >
+        <div className="space-y-4 p-6">
+          <h2 className="text-lg font-bold text-white">
             Agregar Movie Matcher al inicio
-          </DialogTitle>
+          </h2>
 
           {isIOS ? (
             <ol className="space-y-4 py-2">
@@ -131,8 +131,8 @@ export function InstallButton() {
               <Step n={3}>Confirmá y te queda el ícono en el celu. 🍿</Step>
             </ol>
           )}
-        </DialogContent>
-      </Dialog>
+        </div>
+      </Sheet>
     </>
   );
 }
@@ -140,7 +140,7 @@ export function InstallButton() {
 function Step({ n, children }: { n: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/25 text-sm font-bold text-primary">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gold/20 text-sm font-bold text-gold">
         {n}
       </span>
       <span className="pt-0.5 text-sm leading-relaxed text-white/80">
