@@ -1,6 +1,7 @@
 import "server-only";
 import type { ModuleAdapter } from "@/core/module";
 import { moviesAdapter } from "./movies/adapter";
+import { tvAdapter } from "./tv/adapter";
 
 /**
  * Registry de módulos (lado servidor). Agregar un módulo = una línea acá + su
@@ -9,6 +10,7 @@ import { moviesAdapter } from "./movies/adapter";
  */
 const adapters = new Map<string, ModuleAdapter>([
   [moviesAdapter.id, moviesAdapter],
+  [tvAdapter.id, tvAdapter],
 ]);
 
 export function getAdapter(moduleId: string): ModuleAdapter | null {

@@ -9,6 +9,7 @@ import type { ModuleMeta } from "@/core/module";
  */
 export const MODULE_CATALOG: ModuleMeta[] = [
   { id: "movies", label: "Películas", emoji: "🍿", enabled: true, tagline: "¿Qué miramos?" },
+  { id: "tv", label: "Series", emoji: "📺", enabled: true, tagline: "¿Qué maratoneamos?" },
   { id: "food", label: "Comer", emoji: "🍔", enabled: false },
   { id: "cafes", label: "Cafeterías", emoji: "☕", enabled: false },
   { id: "bars", label: "Bares", emoji: "🍺", enabled: false },

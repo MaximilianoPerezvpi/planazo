@@ -159,6 +159,44 @@ export async function getDeck(params: DeckParams = {}): Promise<{
   return { page: data.page, totalPages: data.total_pages, movies };
 }
 
+/** Igual que getDeck pero para SERIES (discover/tv). Reusa MovieSummary. */
+export async function getTvDeck(params: DeckParams = {}): Promise<{
+  page: number;
+  totalPages: number;
+  movies: MovieSummary[];
+}> {
+  const data = await tmdb<{
+    page: number;
+    total_pages: number;
+    results: TmdbListItem[];
+  }>("/discover/tv", {
+    revalidate: 60 * 30,
+    params: {
+      sort_by: "popularity.desc",
+      page: params.page ?? 1,
+      with_genres: params.genreId ?? undefined,
+      watch_region: params.region ?? "AR",
+      "vote_count.gte": 80,
+      "vote_average.gte": params.minRating ?? 0,
+    },
+  });
+
+  const movies: MovieSummary[] = data.results.map((m) => ({
+    id: m.id,
+    title: m.name ?? m.title ?? "Sin título",
+    year: (m.first_air_date ?? m.release_date ?? "").slice(0, 4) || null,
+    overview: m.overview,
+    poster: img(m.poster_path, "w500"),
+    backdrop: img(m.backdrop_path, "w780"),
+    rating: Math.round(m.vote_average * 10) / 10,
+    voteCount: m.vote_count,
+    genreIds: m.genre_ids ?? [],
+    genres: [],
+  }));
+
+  return { page: data.page, totalPages: data.total_pages, movies };
+}
+
 // ─── Detalle (trailer + plataformas + IMDb) ──────────────────────────────────
 
 type TmdbVideo = {
