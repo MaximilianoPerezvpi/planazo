@@ -18,6 +18,7 @@ import {
 import { Heart, X, Info } from "lucide-react";
 import { MovieCard } from "./movie-card";
 import { MovieDetailSheet } from "./movie-detail-sheet";
+import { prefetchMovieDetail } from "@/lib/movie-matcher/movie-cache";
 import type { MovieSummary } from "@/lib/movie-matcher/types";
 
 type CardHandle = { dismiss: (liked: boolean) => void };
@@ -148,6 +149,11 @@ export function SwipeDeck({
     setDetailMovie(movie);
     setDetailOpen(true);
   }, []);
+
+  // Precargá el detalle de las próximas cartas (match/detalle instantáneos).
+  useEffect(() => {
+    pending.slice(0, 3).forEach((m) => prefetchMovieDetail(m.id, region));
+  }, [pending, region]);
 
   // Atajos de teclado en desktop.
   useEffect(() => {

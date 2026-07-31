@@ -7,6 +7,7 @@ import { RatingBadge } from "./rating-badge";
 import { GenrePills } from "./genre-pills";
 import { ProvidersRow } from "./providers-row";
 import { TrailerEmbed } from "./trailer-embed";
+import { fetchMovieDetail } from "@/lib/movie-matcher/movie-cache";
 import type { MovieDetail, MovieSummary } from "@/lib/movie-matcher/types";
 
 export function MovieDetailSheet({
@@ -31,9 +32,8 @@ export function MovieDetailSheet({
     setError(false);
     setDetail(null);
 
-    fetch(`/api/movies/${movie.id}?region=${region}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-      .then((d: MovieDetail) => !cancelled && setDetail(d))
+    fetchMovieDetail(movie.id, region)
+      .then((d) => !cancelled && setDetail(d))
       .catch(() => !cancelled && setError(true))
       .finally(() => !cancelled && setLoading(false));
 

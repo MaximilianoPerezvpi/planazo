@@ -7,6 +7,7 @@ import { RatingBadge } from "./rating-badge";
 import { GenrePills } from "./genre-pills";
 import { ProvidersRow } from "./providers-row";
 import { TrailerEmbed } from "./trailer-embed";
+import { fetchMovieDetail } from "@/lib/movie-matcher/movie-cache";
 import type { MovieDetail } from "@/lib/movie-matcher/types";
 
 /** Explica el match con "inteligencia" a partir de los datos reales de la peli. */
@@ -84,9 +85,8 @@ export function MatchOverlay({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetch(`/api/movies/${movieId}?region=${region}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-      .then((d: MovieDetail) => !cancelled && setDetail(d))
+    fetchMovieDetail(movieId, region)
+      .then((d) => !cancelled && setDetail(d))
       .catch(() => {})
       .finally(() => !cancelled && setLoading(false));
     return () => {

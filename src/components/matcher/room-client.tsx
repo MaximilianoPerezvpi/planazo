@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Loader2, AlertTriangle, Clapperboard, ArrowRight } from "lucide-react";
 import { useRoom } from "@/hooks/use-room";
 import { routes } from "@/lib/constants";
@@ -113,16 +113,15 @@ export function RoomClient({ code }: { code: string }) {
         </div>
       </div>
 
-      {/* Contenido con transición entre pestañas */}
+      {/* Contenido con transición entre pestañas (enter-only: se remonta por
+          key, sin animación de salida que pueda quedar colgada con los sheets). */}
       <main className="flex-1 pb-32 pt-4">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={tab}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
-          >
+        <motion.div
+          key={tab}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+        >
             {tab === "deck" && (
               <DeckTab
                 room={room}
@@ -152,8 +151,7 @@ export function RoomClient({ code }: { code: string }) {
                 onLeave={handleLeave}
               />
             )}
-          </motion.div>
-        </AnimatePresence>
+        </motion.div>
       </main>
 
       <BottomNav

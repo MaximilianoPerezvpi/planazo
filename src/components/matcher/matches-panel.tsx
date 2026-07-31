@@ -5,6 +5,7 @@ import { Sparkles } from "lucide-react";
 import { MovieDetailSheet } from "./movie-detail-sheet";
 import { RatingBadge } from "./rating-badge";
 import { PosterImage } from "./ui/poster-image";
+import { fetchMovieDetail } from "@/lib/movie-matcher/movie-cache";
 import type { Match } from "@/types/database.types";
 import type { MovieSummary, MovieDetail } from "@/lib/movie-matcher/types";
 
@@ -89,9 +90,8 @@ function MatchCard({
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/movies/${match.movie_id}?region=${region}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-      .then((d: MovieDetail) => !cancelled && setMovie(d))
+    fetchMovieDetail(match.movie_id, region)
+      .then((d) => !cancelled && setMovie(d))
       .catch(() => {});
     return () => {
       cancelled = true;
