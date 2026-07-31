@@ -16,33 +16,6 @@ export type RoomPhase = "loading" | "not_found" | "error" | "ready";
 
 export type UseRoom = ReturnType<typeof useRoom>;
 
-type DeckResponse = {
-  page: number;
-  totalPages: number;
-  items: SwipeItem[];
-};
-
-/**
- * Trae una página del mazo del MÓDULO de la sala. El Core no sabe qué módulo
- * es: reenvía `room.config` al endpoint genérico, que despacha por el registry.
- */
-async function fetchDeckPage(
-  room: Pick<Room, "module" | "config" | "locale">,
-  page: number,
-): Promise<DeckResponse> {
-  const params = new URLSearchParams({
-    page: String(page),
-    config: JSON.stringify(room.config ?? {}),
-    locale: room.locale ?? "es",
-  });
-  const res = await fetch(`/api/modules/${room.module}/deck?${params}`);
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `deck_${res.status}`);
-  }
-  return res.json();
-}
-
 type Participants = {
   members: RoomMember[];
   matches: Match[];
@@ -107,9 +80,7 @@ export function useRoom(code: string) {
   const [likeCounts, setLikeCounts] = useState<Map<string, number>>(new Map());
   const [deckLoading, setDeckLoading] = useState(false);
 
-  const deckPageRef = useRef(0);
-  const totalPagesRef = useRef(1);
-  const loadingPageRef = useRef(false);
+  const loadingDeckRef = useRef(false);
 
   const isHost = Boolean(room && userId && room.host_id === userId);
   const me = useMemo(
@@ -254,48 +225,41 @@ export function useRoom(code: string) {
     };
   }, [supabase, room?.id, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ─── Carga del mazo (páginas bajo demanda) ─────────────────────────────────
-  const loadNextPage = useCallback(async () => {
-    if (!room || loadingPageRef.current) return;
-    if (deckPageRef.current >= totalPagesRef.current) return;
-    loadingPageRef.current = true;
+  // ─── Carga del mazo materializado (room_items) ─────────────────────────────
+  // El deck ya no lo arma cada cliente: el servidor lo congela en room_items al
+  // arrancar la sala. Todos leen el mismo snapshot, ordenado por posición.
+  const loadDeck = useCallback(async () => {
+    if (!room || loadingDeckRef.current) return;
+    loadingDeckRef.current = true;
     setDeckLoading(true);
     try {
-      const nextPage = deckPageRef.current + 1;
-      const data = await fetchDeckPage(room, nextPage);
-      deckPageRef.current = data.page;
-      totalPagesRef.current = data.totalPages;
-      setDeck((prev) => {
-        const seen = new Set(prev.map((m) => m.id));
-        return [...prev, ...data.items.filter((m) => !seen.has(m.id))];
-      });
+      const { data, error } = await supabase
+        .from("room_items")
+        .select("payload")
+        .eq("room_id", room.id)
+        .order("position", { ascending: true });
+      if (error) throw error;
+      setDeck((data ?? []).map((r) => r.payload as unknown as SwipeItem));
     } catch (e) {
       setErrorMsg(e instanceof Error ? e.message : "Error cargando el mazo");
     } finally {
-      loadingPageRef.current = false;
+      loadingDeckRef.current = false;
       setDeckLoading(false);
     }
-  }, [room]);
+  }, [supabase, room]);
 
   // Cargá el mazo cuando la sala pasa a "swiping".
   useEffect(() => {
     if (room?.status === "swiping" && deck.length === 0) {
-      void loadNextPage();
+      void loadDeck();
     }
-  }, [room?.status, deck.length, loadNextPage]);
+  }, [room?.status, deck.length, loadDeck]);
 
-  // Películas que ME faltan por decidir.
+  // Ítems que ME faltan por decidir.
   const pending = useMemo(
     () => deck.filter((m) => !swipedIds.has(m.id)),
     [deck, swipedIds],
   );
-
-  // Precargá más cuando queden pocas.
-  useEffect(() => {
-    if (room?.status === "swiping" && pending.length <= 4 && !deckLoading) {
-      void loadNextPage();
-    }
-  }, [room?.status, pending.length, deckLoading, loadNextPage]);
 
   // ─── Acciones ──────────────────────────────────────────────────────────────
   const swipe = useCallback(
@@ -367,11 +331,13 @@ export function useRoom(code: string) {
 
   const startSwiping = useCallback(async () => {
     if (!room || !isHost) return;
-    await supabase
-      .from("rooms")
-      .update({ status: "swiping" as RoomStatus })
-      .eq("id", room.id);
-  }, [supabase, room, isHost]);
+    // El servidor construye y congela el mazo (room_items) y pasa a "swiping".
+    const res = await fetch(`/api/rooms/${room.code}/deck`, { method: "POST" });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setErrorMsg(body.error ?? "No se pudo preparar el mazo.");
+    }
+  }, [room, isHost]);
 
   const backToLobby = useCallback(async () => {
     if (!room || !isHost) return;
