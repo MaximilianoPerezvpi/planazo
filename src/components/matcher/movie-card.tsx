@@ -40,8 +40,8 @@ export function MovieCard({
 
       {/* Hint: a alguien más le gustó */}
       {likeHint > 0 && (
-        <div className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-rose-500/90 px-3 py-1 text-sm font-semibold text-white shadow-lg backdrop-blur">
-          <Flame className="size-4 fill-white" />
+        <div className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-mint/90 px-3 py-1 text-sm font-semibold text-[#052e1c] shadow-lg backdrop-blur">
+          <Flame className="size-4 fill-current" />
           {likeHint === 1 ? "A alguien le gustó" : `A ${likeHint} les gustó`}
         </div>
       )}

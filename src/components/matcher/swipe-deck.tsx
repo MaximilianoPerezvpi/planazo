@@ -49,6 +49,9 @@ const SwipeCard = forwardRef<
     async (liked: boolean) => {
       if (leaving.current) return;
       leaving.current = true;
+      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+        navigator.vibrate?.(18);
+      }
       const dir = liked ? 1 : -1;
       animate(opacity, 0, { duration: 0.3, ease: "easeOut" });
       await animate(x, dir * 700, { duration: 0.3, ease: "easeOut" });
@@ -79,8 +82,11 @@ const SwipeCard = forwardRef<
   // Capa interna: maneja el ARRASTRE (x/rotación/opacidad) sin conflictos.
   return (
     <motion.div
-      className="absolute inset-0"
-      style={{ zIndex: 20 - index }}
+      className="absolute inset-0 transition-[filter] duration-300"
+      style={{
+        zIndex: 20 - index,
+        filter: index ? `blur(${index * 1.4}px) brightness(0.8)` : undefined,
+      }}
       initial={{ scale: restingScale, y: restingY }}
       animate={{ scale: restingScale, y: restingY }}
       transition={{ type: "spring", stiffness: 260, damping: 26 }}
