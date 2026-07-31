@@ -10,7 +10,8 @@
       "Bash(git commit -q -m 'Fase 4: navegacion nativa \\(app-shell, bottom-nav, sheets, transiciones\\) *)",
       "Bash(git commit -q -m 'Fase 5 \\(parte 1\\): rediseno de la Home + coherencia oro *)",
       "Bash(git commit -q -m 'Fase 5/6: carta y MATCH como escena estelar *)",
-      "Bash(git commit -q -m 'Fase 6/9: carga elegante de imagenes + skeletons *)"
+      "Bash(git commit -q -m 'Fase 6/9: carga elegante de imagenes + skeletons *)",
+      "Bash(git commit -q -m 'feat: mood picker del grupo \\(estado de animo\\) en la Home *)"
     ]
   }
 }

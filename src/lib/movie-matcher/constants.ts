@@ -38,6 +38,22 @@ export function randomEmoji(): string {
   return MEMBER_EMOJIS[Math.floor(Math.random() * MEMBER_EMOJIS.length)];
 }
 
+/**
+ * Estados de ánimo del grupo. Cada uno mapea a un género de TMDB (o a null =
+ * "sorprendeme", populares). Sesga el mazo sin necesidad de una columna extra.
+ */
+export const MOODS = [
+  { id: "reir", emoji: "😂", label: "Reírme", genreId: 35 }, // Comedia
+  { id: "terror", emoji: "😱", label: "Terror", genreId: 27 }, // Terror
+  { id: "pensar", emoji: "🧠", label: "Pensar", genreId: 9648 }, // Misterio
+  { id: "romance", emoji: "💕", label: "Romántica", genreId: 10749 }, // Romance
+  { id: "accion", emoji: "🚀", label: "Acción", genreId: 28 }, // Acción
+  { id: "drama", emoji: "🎭", label: "Drama", genreId: 18 }, // Drama
+  { id: "sorpresa", emoji: "🍿", label: "Sorprendeme", genreId: null },
+] as const;
+
+export type MoodId = (typeof MOODS)[number]["id"];
+
 /** Regiones de streaming soportadas (watch_region de TMDB). */
 export const REGIONS = [
   { code: "AR", label: "Argentina" },

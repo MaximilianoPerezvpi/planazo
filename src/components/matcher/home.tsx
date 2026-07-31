@@ -12,11 +12,12 @@ import {
   normalizeCode,
   randomEmoji,
   REGIONS,
+  MOODS,
+  type MoodId,
   MEMBER_EMOJIS,
   NICKNAME_KEY,
   EMOJI_KEY,
 } from "@/lib/movie-matcher/constants";
-import type { Genre } from "@/lib/movie-matcher/types";
 import { InstallButton } from "./install-button";
 
 type Tab = "create" | "join";
@@ -28,8 +29,7 @@ export function Home() {
 
   const [nickname, setNickname] = useState("");
   const [emoji, setEmoji] = useState("🍿");
-  const [genres, setGenres] = useState<Genre[]>([]);
-  const [genreId, setGenreId] = useState<number | "">("");
+  const [mood, setMood] = useState<MoodId>("sorpresa");
   const [region, setRegion] = useState("AR");
   const [minRating, setMinRating] = useState(0);
 
@@ -39,13 +39,6 @@ export function Home() {
   useEffect(() => {
     setNickname(localStorage.getItem(NICKNAME_KEY) ?? "");
     setEmoji(localStorage.getItem(EMOJI_KEY) ?? randomEmoji());
-  }, []);
-
-  useEffect(() => {
-    fetch("/api/genres")
-      .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-      .then((d: { genres: Genre[] }) => setGenres(d.genres))
-      .catch(() => {});
   }, []);
 
   const persist = (name: string) => {
@@ -64,6 +57,7 @@ export function Home() {
       const user = await ensureSession(supabase);
       persist(name);
 
+      const genreId = MOODS.find((m) => m.id === mood)?.genreId ?? null;
       let code = "";
       let roomId: string | null = null;
       for (let i = 0; i < 6; i++) {
@@ -74,7 +68,7 @@ export function Home() {
             code,
             host_id: user.id,
             region,
-            genre_id: genreId === "" ? null : Number(genreId),
+            genre_id: genreId,
             min_rating: minRating,
             media_type: "movie",
           })
@@ -205,15 +199,8 @@ export function Home() {
         {tab === "create" ? (
           <div className="mt-6 space-y-5">
             <div className="space-y-2.5">
-              <Label>Género</Label>
-              <ChipRow
-                value={genreId === "" ? "all" : String(genreId)}
-                onChange={(v) => setGenreId(v === "all" ? "" : Number(v))}
-                options={[
-                  { value: "all", label: "Todos" },
-                  ...genres.map((g) => ({ value: String(g.id), label: g.name })),
-                ]}
-              />
+              <Label>¿Qué onda hoy?</Label>
+              <MoodGrid value={mood} onChange={setMood} />
             </div>
 
             <div className="space-y-2.5">
@@ -332,6 +319,43 @@ function Segmented({
             >
               {o.icon}
               {o.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function MoodGrid({
+  value,
+  onChange,
+}: {
+  value: MoodId;
+  onChange: (v: MoodId) => void;
+}) {
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {MOODS.map((m) => {
+        const active = value === m.id;
+        return (
+          <button
+            key={m.id}
+            type="button"
+            onClick={() => onChange(m.id)}
+            className={`flex flex-col items-center gap-1 rounded-2xl border py-3 transition-all active:scale-95 ${
+              active
+                ? "border-gold bg-gold/15"
+                : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08]"
+            }`}
+          >
+            <span className="text-2xl leading-none">{m.emoji}</span>
+            <span
+              className={`text-[0.7rem] font-medium ${
+                active ? "text-gold" : "text-white/60"
+              }`}
+            >
+              {m.label}
             </span>
           </button>
         );
