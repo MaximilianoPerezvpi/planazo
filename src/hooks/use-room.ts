@@ -10,26 +10,35 @@ import type {
   Match,
   RoomStatus,
 } from "@/types/database.types";
-import type { Deck, MovieSummary } from "@/lib/movie-matcher/types";
+import type { SwipeItem } from "@/core/module";
 
 export type RoomPhase = "loading" | "not_found" | "error" | "ready";
 
 export type UseRoom = ReturnType<typeof useRoom>;
 
+type DeckResponse = {
+  page: number;
+  totalPages: number;
+  items: SwipeItem[];
+};
+
+/**
+ * Trae una página del mazo del MÓDULO de la sala. El Core no sabe qué módulo
+ * es: reenvía `room.config` al endpoint genérico, que despacha por el registry.
+ */
 async function fetchDeckPage(
-  room: Pick<Room, "genre_id" | "region" | "min_rating">,
+  room: Pick<Room, "module" | "config" | "locale">,
   page: number,
-): Promise<Deck> {
+): Promise<DeckResponse> {
   const params = new URLSearchParams({
     page: String(page),
-    region: room.region,
-    minRating: String(room.min_rating ?? 0),
+    config: JSON.stringify(room.config ?? {}),
+    locale: room.locale ?? "es",
   });
-  if (room.genre_id) params.set("genre", String(room.genre_id));
-  const res = await fetch(`/api/movies?${params}`);
+  const res = await fetch(`/api/modules/${room.module}/deck?${params}`);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `movies_${res.status}`);
+    throw new Error(body.error ?? `deck_${res.status}`);
   }
   return res.json();
 }
@@ -50,10 +59,10 @@ export function useRoom(code: string) {
   const [onlineIds, setOnlineIds] = useState<Set<string>>(new Set());
   const [matches, setMatches] = useState<Match[]>([]);
 
-  const [deck, setDeck] = useState<MovieSummary[]>([]);
-  const [swipedIds, setSwipedIds] = useState<Set<number>>(new Set());
-  /** movie_id -> nº de likes de la sala (para hints "🔥 a alguien le gustó"). */
-  const [likeCounts, setLikeCounts] = useState<Map<number, number>>(new Map());
+  const [deck, setDeck] = useState<SwipeItem[]>([]);
+  const [swipedIds, setSwipedIds] = useState<Set<string>>(new Set());
+  /** item_id -> nº de likes de la sala (para hints "🔥 a alguien le gustó"). */
+  const [likeCounts, setLikeCounts] = useState<Map<string, number>>(new Map());
   const [deckLoading, setDeckLoading] = useState(false);
 
   const deckPageRef = useRef(0);
@@ -105,11 +114,11 @@ export function useRoom(code: string) {
         setMembers(memberRows ?? []);
         setMatches(matchRows ?? []);
 
-        const mine = new Set<number>();
-        const counts = new Map<number, number>();
+        const mine = new Set<string>();
+        const counts = new Map<string, number>();
         for (const s of swipeRows ?? []) {
-          if (s.user_id === user.id) mine.add(s.movie_id);
-          if (s.liked) counts.set(s.movie_id, (counts.get(s.movie_id) ?? 0) + 1);
+          if (s.user_id === user.id) mine.add(s.item_id);
+          if (s.liked) counts.set(s.item_id, (counts.get(s.item_id) ?? 0) + 1);
         }
         setSwipedIds(mine);
         setLikeCounts(counts);
@@ -183,13 +192,13 @@ export function useRoom(code: string) {
         },
         (payload) => {
           const row = payload.new as {
-            movie_id: number;
+            item_id: string;
             liked: boolean;
           };
           if (row.liked) {
             setLikeCounts((prev) => {
               const next = new Map(prev);
-              next.set(row.movie_id, (next.get(row.movie_id) ?? 0) + 1);
+              next.set(row.item_id, (next.get(row.item_id) ?? 0) + 1);
               return next;
             });
           }
@@ -233,10 +242,10 @@ export function useRoom(code: string) {
       totalPagesRef.current = data.totalPages;
       setDeck((prev) => {
         const seen = new Set(prev.map((m) => m.id));
-        return [...prev, ...data.movies.filter((m) => !seen.has(m.id))];
+        return [...prev, ...data.items.filter((m) => !seen.has(m.id))];
       });
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : "Error cargando películas");
+      setErrorMsg(e instanceof Error ? e.message : "Error cargando el mazo");
     } finally {
       loadingPageRef.current = false;
       setDeckLoading(false);
@@ -265,24 +274,24 @@ export function useRoom(code: string) {
 
   // ─── Acciones ──────────────────────────────────────────────────────────────
   const swipe = useCallback(
-    async (movieId: number, liked: boolean) => {
+    async (itemId: string, liked: boolean) => {
       if (!room || !userId) return;
       // Optimista: sacá la carta ya.
-      setSwipedIds((prev) => new Set(prev).add(movieId));
+      setSwipedIds((prev) => new Set(prev).add(itemId));
       const { error } = await supabase.from("swipes").upsert(
         {
           room_id: room.id,
           user_id: userId,
-          movie_id: movieId,
+          item_id: itemId,
           liked,
         },
-        { onConflict: "room_id,user_id,movie_id" },
+        { onConflict: "room_id,user_id,item_id" },
       );
       if (error) {
         // Revertí si falló.
         setSwipedIds((prev) => {
           const next = new Set(prev);
-          next.delete(movieId);
+          next.delete(itemId);
           return next;
         });
         setErrorMsg("No se pudo registrar el swipe.");

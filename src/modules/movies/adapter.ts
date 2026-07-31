@@ -2,32 +2,21 @@ import "server-only";
 import { getDeck, getMovieDetail, isTmdbConfigured } from "@/lib/tmdb";
 import type { MovieSummary } from "@/lib/movie-matcher/types";
 import type { ModuleAdapter, SwipeItem, ItemAction } from "@/core/module";
+import { itemIdFromTmdbId, tmdbIdFromItemId } from "./item";
 
-const PREFIX = "tmdb:";
-
-/** TMDB id → id namespaced del Core, y viceversa. */
-function toItemId(tmdbId: number): string {
-  return `${PREFIX}${tmdbId}`;
-}
-function toTmdbId(itemId: string): number {
-  return Number(itemId.startsWith(PREFIX) ? itemId.slice(PREFIX.length) : itemId);
-}
-
-/** MovieSummary (forma TMDB) → SwipeItem (forma genérica del Core). */
+/**
+ * MovieSummary (forma TMDB) → SwipeItem (forma genérica del Core).
+ * `meta` lleva el payload COMPLETO de la película para que la UI del módulo
+ * (card, detalle) lo renderice sin un refetch.
+ */
 function toSwipeItem(m: MovieSummary): SwipeItem {
   return {
-    id: toItemId(m.id),
+    id: itemIdFromTmdbId(m.id),
     title: m.title,
     image: m.poster,
     subtitle: m.year ?? undefined,
     badges: [{ label: `★ ${m.rating.toFixed(1)}`, kind: "rating" }],
-    meta: {
-      tmdbId: m.id,
-      overview: m.overview,
-      backdrop: m.backdrop,
-      genres: m.genres,
-      voteCount: m.voteCount,
-    },
+    meta: m as unknown as Record<string, unknown>,
   };
 }
 
@@ -57,7 +46,7 @@ export const moviesAdapter: ModuleAdapter = {
 
   async getDetail(itemId, { config }) {
     const region = (config.region as string) ?? "AR";
-    const d = await getMovieDetail(toTmdbId(itemId), region);
+    const d = await getMovieDetail(tmdbIdFromItemId(itemId), region);
 
     const actions: ItemAction[] = [];
     if (d.providerLink)

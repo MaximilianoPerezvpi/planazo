@@ -14,6 +14,7 @@ import { SwipeDeck } from "./swipe-deck";
 import { MatchOverlay } from "./match-overlay";
 import { MatchesView } from "./matches-panel";
 import { BottomNav, type RoomTab } from "./bottom-nav";
+import { tmdbIdFromItemId } from "@/modules/movies/item";
 import type { Match } from "@/types/database.types";
 
 export function RoomClient({ code }: { code: string }) {
@@ -99,6 +100,7 @@ export function RoomClient({ code }: { code: string }) {
   }
 
   const room = r.room!;
+  const region = (room.config as { region?: string })?.region ?? "AR";
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col">
@@ -124,7 +126,7 @@ export function RoomClient({ code }: { code: string }) {
         >
             {tab === "deck" && (
               <DeckTab
-                room={room}
+                region={region}
                 pending={r.pending}
                 likeCounts={r.likeCounts}
                 swipedCount={r.swipedCount}
@@ -138,7 +140,7 @@ export function RoomClient({ code }: { code: string }) {
             )}
 
             {tab === "matches" && (
-              <MatchesView matches={r.matches} region={room.region} />
+              <MatchesView matches={r.matches} region={region} />
             )}
 
             {tab === "sala" && (
@@ -162,8 +164,8 @@ export function RoomClient({ code }: { code: string }) {
 
       {activeMatch && (
         <MatchOverlay
-          movieId={activeMatch.movie_id}
-          region={room.region}
+          movieId={tmdbIdFromItemId(activeMatch.item_id)}
+          region={region}
           onClose={() => setActiveMatch(null)}
         />
       )}
@@ -173,7 +175,7 @@ export function RoomClient({ code }: { code: string }) {
 
 // ── Pestaña Deck ─────────────────────────────────────────────────────────────
 function DeckTab({
-  room,
+  region,
   pending,
   likeCounts,
   swipedCount,
@@ -184,14 +186,14 @@ function DeckTab({
   onGoSala,
   onGoMatches,
 }: {
-  room: { region: string };
+  region: string;
   pending: React.ComponentProps<typeof SwipeDeck>["pending"];
-  likeCounts: Map<number, number>;
+  likeCounts: React.ComponentProps<typeof SwipeDeck>["likeCounts"];
   swipedCount: number;
   deckLoading: boolean;
   matchesCount: number;
   isSwiping: boolean;
-  onSwipe: (movieId: number, liked: boolean) => void;
+  onSwipe: React.ComponentProps<typeof SwipeDeck>["onSwipe"];
   onGoSala: () => void;
   onGoMatches: () => void;
 }) {
@@ -223,7 +225,7 @@ function DeckTab({
     <div className="mx-auto max-w-md space-y-4 px-4">
       <SwipeDeck
         pending={pending}
-        region={room.region}
+        region={region}
         likeCounts={likeCounts}
         onSwipe={onSwipe}
       />
