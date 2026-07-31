@@ -11,10 +11,12 @@ import {
   Users,
   LogOut,
   MessageCircle,
+  QrCode,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { REGIONS } from "@/lib/movie-matcher/constants";
+import { QrSheet } from "./qr-sheet";
 import type { Room, RoomMember, RoomStatus } from "@/types/database.types";
 
 /** Pestaña "Sala": compartir, participantes en vivo, y controles del anfitrión. */
@@ -35,6 +37,7 @@ export function RoomLobby({
 }) {
   const [copied, setCopied] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const shareUrl =
     typeof window !== "undefined"
@@ -112,21 +115,37 @@ export function RoomLobby({
           <MessageCircle className="size-5 fill-current" />
           Invitar por WhatsApp
         </a>
-        <Button
-          variant="outline"
-          onClick={() => copy(shareUrl, "Link copiado")}
-          className="border-white/15 bg-transparent text-white hover:bg-white/10"
-        >
-          <Copy className="mr-2 size-4" /> Copiar link
-        </Button>
-        <Button
-          variant="outline"
-          onClick={share}
-          className="border-white/15 bg-transparent text-white hover:bg-white/10"
-        >
-          <Share2 className="mr-2 size-4" /> Compartir
-        </Button>
+        <div className="col-span-2 grid grid-cols-3 gap-3">
+          <Button
+            variant="outline"
+            onClick={() => copy(shareUrl, "Link copiado")}
+            className="border-white/15 bg-transparent text-white hover:bg-white/10"
+          >
+            <Copy className="size-4" />
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setQrOpen(true)}
+            className="border-white/15 bg-transparent text-white hover:bg-white/10"
+          >
+            <QrCode className="size-4" />
+          </Button>
+          <Button
+            variant="outline"
+            onClick={share}
+            className="border-white/15 bg-transparent text-white hover:bg-white/10"
+          >
+            <Share2 className="size-4" />
+          </Button>
+        </div>
       </div>
+
+      <QrSheet
+        url={shareUrl}
+        code={room.code}
+        open={qrOpen}
+        onOpenChange={setQrOpen}
+      />
 
       {/* Participantes */}
       <div className="w-full space-y-3 rounded-3xl border border-white/10 bg-white/5 p-5">

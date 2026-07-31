@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa-register";
+import { LaunchSplash } from "@/components/launch-splash";
 import { siteConfig } from "@/lib/constants";
 import "./globals.css";
 
@@ -73,6 +74,7 @@ export default function RootLayout({
           {children}
           <Toaster richColors position="top-center" />
           <PwaRegister />
+          <LaunchSplash />
         </ThemeProvider>
       </body>
     </html>

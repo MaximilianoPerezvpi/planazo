@@ -1,18 +1,20 @@
-/* Service worker mínimo de Movie Matcher.
- * Objetivo: que la app sea instalable (PWA) y que los assets estáticos carguen
- * rápido. NO cachea /api, ni Supabase, ni TMDB, ni YouTube: eso siempre va a la
- * red para no servir datos viejos. */
+/* Service worker de Movie Matcher (v2).
+ * - Precachea una página offline.
+ * - Navegaciones: network-first con fallback a caché / página offline.
+ * - Estáticos: stale-while-revalidate (carga instantánea).
+ * NO cachea /api, ni Supabase, ni TMDB, ni YouTube: eso siempre va a la red. */
 
-const CACHE = "mm-static-v1";
+const CACHE = "mm-v2";
+const OFFLINE_URL = "/offline";
 
-self.addEventListener("install", () => {
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE).then((c) => c.add(OFFLINE_URL)));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      // Limpiá versiones viejas del cache.
       const keys = await caches.keys();
       await Promise.all(
         keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)),
@@ -22,16 +24,42 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Permite activar una versión nueva sin esperar (desde el aviso de update).
+self.addEventListener("message", (event) => {
+  if (event.data === "skip-waiting") self.skipWaiting();
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-
-  // Solo mismo origen. No tocar APIs externas (supabase, tmdb, youtube…).
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api")) return;
 
+  // Navegaciones (páginas): network-first, con red de contención offline.
+  if (req.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        try {
+          const net = await fetch(req);
+          const cache = await caches.open(CACHE);
+          cache.put(req, net.clone());
+          return net;
+        } catch {
+          const cache = await caches.open(CACHE);
+          return (
+            (await cache.match(req)) ||
+            (await cache.match(OFFLINE_URL)) ||
+            Response.error()
+          );
+        }
+      })(),
+    );
+    return;
+  }
+
+  // Estáticos: stale-while-revalidate.
   const isStatic =
     url.pathname.startsWith("/_next/") ||
     /\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|woff2?|json)$/.test(
@@ -39,7 +67,6 @@ self.addEventListener("fetch", (event) => {
     );
   if (!isStatic) return;
 
-  // Stale-while-revalidate: responde del cache al toque y actualiza de fondo.
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(req);

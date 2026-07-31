@@ -1,29 +1,56 @@
 "use client";
 
 import { useEffect } from "react";
+import { toast } from "sonner";
 
 /**
- * Registra el service worker en el navegador (necesario para que la PWA sea
- * instalable y para cachear assets). No renderiza nada.
+ * Registra el service worker y avisa cuando hay una versión nueva desplegada,
+ * ofreciendo recargar para aplicarla.
  */
 export function PwaRegister() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (!("serviceWorker" in navigator)) return;
 
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+
     const register = () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        /* si falla, la app sigue funcionando igual (sin cache offline) */
-      });
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          reg.addEventListener("updatefound", () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", () => {
+              if (nw.state === "installed" && navigator.serviceWorker.controller) {
+                toast("Hay una versión nueva 🍿", {
+                  description: "Actualizá para tener lo último.",
+                  duration: 12000,
+                  action: {
+                    label: "Actualizar",
+                    onClick: () => reg.waiting?.postMessage("skip-waiting"),
+                  },
+                });
+              }
+            });
+          });
+        })
+        .catch(() => {
+          /* si falla, la app funciona igual (sin caché offline) */
+        });
     };
 
-    // Si la página ya terminó de cargar, registrá ya; si no, esperá al load.
     if (document.readyState === "complete") {
       register();
-      return;
+    } else {
+      window.addEventListener("load", register, { once: true });
+      return () => window.removeEventListener("load", register);
     }
-    window.addEventListener("load", register, { once: true });
-    return () => window.removeEventListener("load", register);
   }, []);
 
   return null;
