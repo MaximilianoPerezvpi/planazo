@@ -206,6 +206,38 @@
     background-clip: text;
     color: transparent;
   }
+
+  /* Skeleton con brillo que recorre (para cargas). */
+  .mm-shimmer {
+    position: relative;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .mm-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.08),
+      transparent
+    );
+    animation: mm-shimmer 1.5s ease-in-out infinite;
+  }
+}
+
+@keyframes mm-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-shimmer::after {
+    animation: none;
+  }
 }
 
 @keyframes mm-pop {

@@ -1,9 +1,9 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { Info, Flame, Film } from "lucide-react";
+import { Info, Flame } from "lucide-react";
 import { RatingBadge } from "./rating-badge";
 import { GenrePills } from "./genre-pills";
+import { PosterImage } from "./ui/poster-image";
 import type { MovieSummary } from "@/lib/movie-matcher/types";
 
 /**
@@ -22,18 +22,11 @@ export function MovieCard({
 }) {
   return (
     <div className="relative size-full overflow-hidden rounded-3xl bg-neutral-900 mm-card-shadow select-none">
-      {movie.poster ? (
-        <img
-          src={movie.poster}
-          alt={movie.title}
-          draggable={false}
-          className="pointer-events-none size-full object-cover"
-        />
-      ) : (
-        <div className="flex size-full items-center justify-center bg-neutral-800 text-white/30">
-          <Film className="size-16" />
-        </div>
-      )}
+      <PosterImage
+        src={movie.poster}
+        alt={movie.title}
+        className="pointer-events-none absolute inset-0 size-full"
+      />
 
       {/* Degradado inferior para legibilidad */}
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black via-black/70 to-transparent" />

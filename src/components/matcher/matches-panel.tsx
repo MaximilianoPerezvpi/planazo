@@ -1,10 +1,10 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { MovieDetailSheet } from "./movie-detail-sheet";
 import { RatingBadge } from "./rating-badge";
+import { PosterImage } from "./ui/poster-image";
 import type { Match } from "@/types/database.types";
 import type { MovieSummary, MovieDetail } from "@/lib/movie-matcher/types";
 
@@ -99,11 +99,7 @@ function MatchCard({
   }, [match.movie_id, region]);
 
   if (!movie) {
-    return (
-      <li className="flex aspect-[2/3] items-center justify-center rounded-2xl bg-white/5">
-        <Loader2 className="size-4 animate-spin text-white/25" />
-      </li>
-    );
+    return <li className="aspect-[2/3] rounded-2xl mm-shimmer ring-1 ring-white/10" />;
   }
 
   return (
@@ -112,17 +108,11 @@ function MatchCard({
         onClick={() => onOpen(movie)}
         className="group relative block aspect-[2/3] w-full overflow-hidden rounded-2xl ring-1 ring-white/10 transition-transform active:scale-95"
       >
-        {movie.poster ? (
-          <img
-            src={movie.poster}
-            alt={movie.title}
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center bg-white/10 p-2 text-center text-xs text-white/60">
-            {movie.title}
-          </div>
-        )}
+        <PosterImage
+          src={movie.poster}
+          alt={movie.title}
+          className="absolute inset-0 size-full"
+        />
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2.5">
           <p className="truncate text-sm font-semibold text-white">
             {movie.title}

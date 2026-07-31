@@ -168,9 +168,7 @@ export function SwipeDeck({
       {/* Área de cartas */}
       <div className="relative aspect-[2/3] w-full max-w-[22rem] touch-none">
         {stack.length === 0 ? (
-          <div className="flex size-full items-center justify-center rounded-3xl border border-dashed border-white/15 text-center text-white/50">
-            Cargando más películas…
-          </div>
+          <div className="size-full rounded-3xl mm-shimmer ring-1 ring-white/10 mm-card-shadow" />
         ) : (
           stack
             .map((movie, i) => ({ movie, i }))
