@@ -69,10 +69,15 @@ export function Home() {
           .insert({
             code,
             host_id: user.id,
-            region,
-            genre_id: genreId,
-            min_rating: minRating,
-            media_type: "movie",
+            module: "movies",
+            config: {
+              genreId,
+              region,
+              minRating,
+              mediaType: "movie",
+            },
+            context: { mood },
+            locale: "es",
           })
           .select("id")
           .single();

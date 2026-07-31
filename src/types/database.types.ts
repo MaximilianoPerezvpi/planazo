@@ -16,7 +16,7 @@ export type Json =
 
 export type ProjectStatus = "active" | "archived";
 export type RoomStatus = "lobby" | "swiping" | "finished";
-export type MediaType = "movie" | "tv";
+export type MatchKind = "unanimous" | "quorum";
 
 export interface Database {
   public: {
@@ -83,11 +83,11 @@ export interface Database {
           id: string;
           code: string;
           host_id: string;
+          module: string;
           status: RoomStatus;
-          media_type: MediaType;
-          genre_id: number | null;
-          region: string;
-          min_rating: number;
+          config: Json;
+          context: Json;
+          locale: string;
           created_at: string;
           updated_at: string;
         };
@@ -95,11 +95,11 @@ export interface Database {
           id?: string;
           code: string;
           host_id: string;
+          module?: string;
           status?: RoomStatus;
-          media_type?: MediaType;
-          genre_id?: number | null;
-          region?: string;
-          min_rating?: number;
+          config?: Json;
+          context?: Json;
+          locale?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -107,11 +107,11 @@ export interface Database {
           id?: string;
           code?: string;
           host_id?: string;
+          module?: string;
           status?: RoomStatus;
-          media_type?: MediaType;
-          genre_id?: number | null;
-          region?: string;
-          min_rating?: number;
+          config?: Json;
+          context?: Json;
+          locale?: string;
           created_at?: string;
           updated_at?: string;
         };
@@ -155,7 +155,7 @@ export interface Database {
           id: string;
           room_id: string;
           user_id: string;
-          movie_id: number;
+          item_id: string;
           liked: boolean;
           created_at: string;
         };
@@ -163,7 +163,7 @@ export interface Database {
           id?: string;
           room_id: string;
           user_id: string;
-          movie_id: number;
+          item_id: string;
           liked: boolean;
           created_at?: string;
         };
@@ -171,7 +171,7 @@ export interface Database {
           id?: string;
           room_id?: string;
           user_id?: string;
-          movie_id?: number;
+          item_id?: string;
           liked?: boolean;
           created_at?: string;
         };
@@ -181,22 +181,25 @@ export interface Database {
         Row: {
           id: string;
           room_id: string;
-          movie_id: number;
+          item_id: string;
           likes: number;
+          kind: MatchKind;
           created_at: string;
         };
         Insert: {
           id?: string;
           room_id: string;
-          movie_id: number;
+          item_id: string;
           likes: number;
+          kind?: MatchKind;
           created_at?: string;
         };
         Update: {
           id?: string;
           room_id?: string;
-          movie_id?: number;
+          item_id?: string;
           likes?: number;
+          kind?: MatchKind;
           created_at?: string;
         };
         Relationships: [];

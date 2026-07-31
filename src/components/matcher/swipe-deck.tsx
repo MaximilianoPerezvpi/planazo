@@ -19,16 +19,23 @@ import { Heart, X, Info } from "lucide-react";
 import { MovieCard } from "./movie-card";
 import { MovieDetailSheet } from "./movie-detail-sheet";
 import { prefetchMovieDetail } from "@/lib/movie-matcher/movie-cache";
+import { tmdbIdFromItemId } from "@/modules/movies/item";
+import type { SwipeItem } from "@/core/module";
 import type { MovieSummary } from "@/lib/movie-matcher/types";
 
 type CardHandle = { dismiss: (liked: boolean) => void };
 
 const SWIPE_THRESHOLD = 110;
 
+/** El payload del módulo Películas viaja en item.meta (es un MovieSummary). */
+function asMovie(item: SwipeItem): MovieSummary {
+  return item.meta as unknown as MovieSummary;
+}
+
 const SwipeCard = forwardRef<
   CardHandle,
   {
-    movie: MovieSummary;
+    item: SwipeItem;
     interactive: boolean;
     index: number;
     likeHint: number;
@@ -36,9 +43,10 @@ const SwipeCard = forwardRef<
     onDecide: (liked: boolean) => void;
   }
 >(function SwipeCard(
-  { movie, interactive, index, likeHint, onInfo, onDecide },
+  { item, interactive, index, likeHint, onInfo, onDecide },
   ref,
 ) {
+  const movie = asMovie(item);
   const x = useMotionValue(0);
   const opacity = useMotionValue(1);
   const rotate = useTransform(x, [-240, 240], [-16, 16]);
@@ -134,10 +142,10 @@ export function SwipeDeck({
   likeCounts,
   onSwipe,
 }: {
-  pending: MovieSummary[];
+  pending: SwipeItem[];
   region: string;
-  likeCounts: Map<number, number>;
-  onSwipe: (movieId: number, liked: boolean) => void;
+  likeCounts: Map<string, number>;
+  onSwipe: (itemId: string, liked: boolean) => void;
 }) {
   const topRef = useRef<CardHandle>(null);
   const [detailMovie, setDetailMovie] = useState<MovieSummary | null>(null);
@@ -145,14 +153,16 @@ export function SwipeDeck({
 
   const top = pending[0];
 
-  const openInfo = useCallback((movie: MovieSummary) => {
-    setDetailMovie(movie);
+  const openInfo = useCallback((item: SwipeItem) => {
+    setDetailMovie(asMovie(item));
     setDetailOpen(true);
   }, []);
 
   // Precargá el detalle de las próximas cartas (match/detalle instantáneos).
   useEffect(() => {
-    pending.slice(0, 3).forEach((m) => prefetchMovieDetail(m.id, region));
+    pending
+      .slice(0, 3)
+      .forEach((m) => prefetchMovieDetail(tmdbIdFromItemId(m.id), region));
   }, [pending, region]);
 
   // Atajos de teclado en desktop.
@@ -177,18 +187,18 @@ export function SwipeDeck({
           <div className="size-full rounded-3xl mm-shimmer ring-1 ring-white/10 mm-card-shadow" />
         ) : (
           stack
-            .map((movie, i) => ({ movie, i }))
+            .map((item, i) => ({ item, i }))
             .reverse()
-            .map(({ movie, i }) => (
+            .map(({ item, i }) => (
               <SwipeCard
-                key={movie.id}
+                key={item.id}
                 ref={i === 0 ? topRef : undefined}
-                movie={movie}
+                item={item}
                 interactive={i === 0}
                 index={i}
-                likeHint={likeCounts.get(movie.id) ?? 0}
-                onInfo={() => openInfo(movie)}
-                onDecide={(liked) => onSwipe(movie.id, liked)}
+                likeHint={likeCounts.get(item.id) ?? 0}
+                onInfo={() => openInfo(item)}
+                onDecide={(liked) => onSwipe(item.id, liked)}
               />
             ))
         )}

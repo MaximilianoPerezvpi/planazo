@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { REGIONS } from "@/lib/movie-matcher/constants";
+import { REGIONS, readMoviesConfig } from "@/modules/movies/config";
 import { QrSheet } from "./qr-sheet";
 import type { Room, RoomMember, RoomStatus } from "@/types/database.types";
 
@@ -68,8 +68,9 @@ export function RoomLobby({
     }
   };
 
+  const cfg = readMoviesConfig(room.config);
   const regionLabel =
-    REGIONS.find((r) => r.code === room.region)?.label ?? room.region;
+    REGIONS.find((r) => r.code === cfg.region)?.label ?? cfg.region;
   const host = members.find((m) => m.is_host);
 
   const handleStart = async () => {
@@ -178,8 +179,8 @@ export function RoomLobby({
       </div>
 
       <p className="text-xs text-white/40">
-        {room.genre_id ? "Género elegido" : "Populares"} · {regionLabel}
-        {room.min_rating > 0 && ` · ${room.min_rating}+`}
+        {cfg.genreId ? "Género elegido" : "Populares"} · {regionLabel}
+        {cfg.minRating > 0 && ` · ${cfg.minRating}+`}
       </p>
 
       {/* Acción principal */}

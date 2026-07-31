@@ -6,6 +6,7 @@ import { MovieDetailSheet } from "./movie-detail-sheet";
 import { RatingBadge } from "./rating-badge";
 import { PosterImage } from "./ui/poster-image";
 import { fetchMovieDetail } from "@/lib/movie-matcher/movie-cache";
+import { tmdbIdFromItemId } from "@/modules/movies/item";
 import type { Match } from "@/types/database.types";
 import type { MovieSummary, MovieDetail } from "@/lib/movie-matcher/types";
 
@@ -90,13 +91,14 @@ function MatchCard({
 
   useEffect(() => {
     let cancelled = false;
-    fetchMovieDetail(match.movie_id, region)
+    const tmdbId = tmdbIdFromItemId(match.item_id);
+    fetchMovieDetail(tmdbId, region)
       .then((d) => !cancelled && setMovie(d))
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [match.movie_id, region]);
+  }, [match.item_id, region]);
 
   if (!movie) {
     return <li className="aspect-[2/3] rounded-2xl mm-shimmer ring-1 ring-white/10" />;
