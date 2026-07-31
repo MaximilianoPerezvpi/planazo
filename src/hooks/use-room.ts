@@ -43,6 +43,48 @@ async function fetchDeckPage(
   return res.json();
 }
 
+type Participants = {
+  members: RoomMember[];
+  matches: Match[];
+  swipedIds: Set<string>;
+  likeCounts: Map<string, number>;
+};
+
+/**
+ * Carga miembros, matches y swipes de una sala. Con RLS por membresía, esto
+ * solo devuelve datos si ya sos miembro — por eso se reejecuta tras unirse.
+ */
+async function fetchParticipants(
+  supabase: ReturnType<typeof createClient>,
+  roomId: string,
+  uid: string,
+): Promise<Participants> {
+  const [{ data: memberRows }, { data: matchRows }, { data: swipeRows }] =
+    await Promise.all([
+      supabase.from("room_members").select("*").eq("room_id", roomId),
+      supabase
+        .from("matches")
+        .select("*")
+        .eq("room_id", roomId)
+        .order("created_at", { ascending: false }),
+      supabase.from("swipes").select("*").eq("room_id", roomId),
+    ]);
+
+  const swipedIds = new Set<string>();
+  const likeCounts = new Map<string, number>();
+  for (const s of swipeRows ?? []) {
+    if (s.user_id === uid) swipedIds.add(s.item_id);
+    if (s.liked) likeCounts.set(s.item_id, (likeCounts.get(s.item_id) ?? 0) + 1);
+  }
+
+  return {
+    members: memberRows ?? [],
+    matches: matchRows ?? [],
+    swipedIds,
+    likeCounts,
+  };
+}
+
 /**
  * Estado en vivo de una sala de Movie Matcher: identidad anónima, miembros,
  * mazo de películas, swipes y matches — todo sincronizado por Supabase Realtime.
@@ -99,29 +141,12 @@ export function useRoom(code: string) {
         }
         setRoom(roomRow);
 
-        const [{ data: memberRows }, { data: matchRows }, { data: swipeRows }] =
-          await Promise.all([
-            supabase.from("room_members").select("*").eq("room_id", roomRow.id),
-            supabase
-              .from("matches")
-              .select("*")
-              .eq("room_id", roomRow.id)
-              .order("created_at", { ascending: false }),
-            supabase.from("swipes").select("*").eq("room_id", roomRow.id),
-          ]);
-
+        const p = await fetchParticipants(supabase, roomRow.id, user.id);
         if (cancelled) return;
-        setMembers(memberRows ?? []);
-        setMatches(matchRows ?? []);
-
-        const mine = new Set<string>();
-        const counts = new Map<string, number>();
-        for (const s of swipeRows ?? []) {
-          if (s.user_id === user.id) mine.add(s.item_id);
-          if (s.liked) counts.set(s.item_id, (counts.get(s.item_id) ?? 0) + 1);
-        }
-        setSwipedIds(mine);
-        setLikeCounts(counts);
+        setMembers(p.members);
+        setMatches(p.matches);
+        setSwipedIds(p.swipedIds);
+        setLikeCounts(p.likeCounts);
 
         setPhase("ready");
       } catch (e) {
@@ -328,6 +353,14 @@ export function useRoom(code: string) {
             : [...prev, data],
         );
       }
+
+      // Con RLS por membresía, recién ahora (ya somos miembros) podemos leer
+      // el resto de la sala: recargamos miembros/matches/swipes.
+      const p = await fetchParticipants(supabase, room.id, userId);
+      setMembers(p.members);
+      setMatches(p.matches);
+      setSwipedIds(p.swipedIds);
+      setLikeCounts(p.likeCounts);
     },
     [supabase, room, userId],
   );
